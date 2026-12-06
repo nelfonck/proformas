@@ -4,15 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:proformas/models/detallecompra.dart';
 import 'package:proformas/models/proveedor.dart';
-import 'package:proformas/repositories/paparazzirepository.dart';
+import 'package:proformas/repositories/comprasrepository.dart';
 import 'package:proformas/services/configservice.dart';
-import 'package:proformas/services/paparazziservice.dart';
+import 'package:proformas/services/comprasservice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class PaparazziViewModel extends ChangeNotifier{
+class ComprasViewModel extends ChangeNotifier{
 
-  final PaparazziRepository _paparazziRepository = PaparazziRepository(PaparazziService(), ConfigService()); 
+  final ComprasRepository _compraRepository = ComprasRepository(ComprasService(), ConfigService()); 
 
   TextEditingController  consecutivoController = TextEditingController();
   bool mostrarProductoEncontrado = false; 
@@ -23,6 +24,8 @@ class PaparazziViewModel extends ChangeNotifier{
   TextEditingController codigoController = TextEditingController();
   FocusNode codigoFocus = FocusNode();
   FocusNode consecutivoFocus = FocusNode();
+  List<DetalleCompra> detalleCompra = [];
+  int? idCompra ;
 
   Future<Map<String,dynamic>?> checkCode()async{
     if (selectedProveedor==null){
@@ -32,9 +35,29 @@ class PaparazziViewModel extends ChangeNotifier{
     }else{
       String codProveedor = selectedProveedor!.codProveedor ;
       String codArticulo  = codigoController.text;
-      final resp = await _paparazziRepository.checkCode(codArticulo, codProveedor);
+      final resp = await _compraRepository.checkCode(codArticulo, codProveedor);
+      if (resp['statusCode']==200){
+        if (resp['articulo']!=null){
+          if (!existeEnLista(codArticulo)){
+            final lineaMap = await guardarLinea(codArticulo, resp['articulo']['descripcion']);
+            if (lineaMap.isNotEmpty){
+              detalleCompra.insert(0,DetalleCompra.fromMap(lineaMap));
+              _safeNotifyListeners();
+            }
+          }
+        }
+      }
       return resp;
     }
+  }
+
+  bool existeEnLista(String codArticulo){
+    for (int x=0; x <= detalleCompra.length-1; x++){
+      if (codArticulo == detalleCompra[x].codArticulo && idCompra == detalleCompra[x].idCompra){
+        return true;
+      }
+    }
+    return false;
   }
 
   Future<File?> tomarFoto() async {
@@ -51,6 +74,51 @@ class PaparazziViewModel extends ChangeNotifier{
       return null;
     }
     return File(foto.path);
+  }
+
+  Future<void> getCompra()async{
+    final response = await _compraRepository.getCompra(consecutivoController.text, selectedProveedor?.identificacion ?? '');
+    if (response['statusCode']==200){
+      final compra = response['compra']['compra'];
+      final rdetalleCompra = response['compra']['detallecompra'];
+
+      if (compra != null && compra.isNotEmpty) {
+
+        idCompra = compra['id'];
+        detalleCompra = rdetalleCompra.map<DetalleCompra>((e) => DetalleCompra.fromMap(e)).toList();
+        _safeNotifyListeners();
+      } else {
+        await guardarCompra();
+        detalleCompra = [];
+        _safeNotifyListeners();
+      }
+    }
+  }
+
+  Future<void> guardarCompra()async{
+    final prefs = await SharedPreferences.getInstance();
+    String? ptv = prefs.getString('super');
+
+    if (selectedProveedor!=null){
+      if (ptv!=null){
+        final response = await _compraRepository.guardarCompra(selectedProveedor!, consecutivoController.text, ptv);
+        if (response['statusCode']==200){
+          idCompra = response['compra']['id'];
+        }
+      }else{
+        throw Exception('No se encontró un valor asignado a supermercado, ve a configuración');
+      }
+    }
+    
+  }
+
+  Future<Map<String,dynamic>> guardarLinea(String codigo, String descripcion) async{
+    final linea = DetalleCompra(codArticulo: codigo, descripcion: descripcion,idCompra: idCompra, id: -1);
+    final response = await _compraRepository.guardarLinea(linea);
+    if (response['statusCode']==200){
+      return response['linea'];
+    }
+    return {};
   }
 
   void clearAll(){
@@ -72,10 +140,13 @@ class PaparazziViewModel extends ChangeNotifier{
     if (parameters.getString('ruta-facturas')?.isEmpty??true) return null;
 
     String? rutaBase = '${parameters.getString('ruta-facturas')}';
-    String? folder = consecutivoController.text;
+    String? proveedor = selectedProveedor?.razsocial ?? '';
     String codArticulo = codigoController.text;
+    String ptv = parameters.getString('super') ?? '';
+    String? folder = '$ptv\\$proveedor\\${consecutivoController.text}';
+    
 
-    final response = await _paparazziRepository.subirImagen(image, rutaBase, folder,codArticulo);
+    final response = await _compraRepository.subirImagen(image, rutaBase, folder,codArticulo);
 
     if (response['status']==true){
       fotos.add(image);

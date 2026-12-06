@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:proformas/services/notificationservice.dart';
-import 'package:proformas/viewmodels/configpaparazziviewmodel.dart';
+import 'package:proformas/viewmodels/configcomprasviewmodel.dart';
 import 'package:proformas/widgets/modelready.dart';
 import 'package:provider/provider.dart';
 
-class ConfigPaparazziView extends StatelessWidget {
-  const ConfigPaparazziView({super.key});
+class ConfigComprasView extends StatelessWidget {
+  const ConfigComprasView({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => ConfigPaparazziviewModel(),
-      child: ModelReady<ConfigPaparazziviewModel>(
-        onModelReady: (ConfigPaparazziviewModel model) async {
+      create: (_) => ConfigComprasViewModel(),
+      child: ModelReady<ConfigComprasViewModel>(
+        onModelReady: (ConfigComprasViewModel model) async {
           await model.init();
         },
-        child: Consumer<ConfigPaparazziviewModel>(builder: (context, model, child) {
+        child: Consumer<ConfigComprasViewModel>(builder: (context, model, child) {
           return Scaffold(
             appBar: AppBar(
               title: const Text('Paparazzi parameters'),
@@ -46,7 +46,16 @@ class ConfigPaparazziView extends StatelessWidget {
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         labelText: 'Ruta de alojamiento de facturas xml',
-                        hint: Text('Ej: \\\\10.147.18.3\\FacturasPendientes')
+                        hint: Text('Ej: \\\\10.147.18.3\\PARAINGRESAR')
+                      ),
+                    ),
+                    const SizedBox(height: 20,),
+                    TextField(
+                      controller: model.superController,
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        labelText: 'Nombre de supermercado',
+                        hint: Text('')
                       ),
                     ),
                   ]

@@ -4,34 +4,34 @@ import 'package:flutter/material.dart';
 import 'package:proformas/models/compania.dart';
 import 'package:proformas/models/proveedor.dart';
 import 'package:proformas/services/notificationservice.dart';
-import 'package:proformas/viewmodels/paparazziviewmodel.dart';
+import 'package:proformas/viewmodels/comprasviewmodel.dart';
 import 'package:proformas/views/buscarproveedorview.dart';
-import 'package:proformas/views/configpaparazziview.dart';
+import 'package:proformas/views/configcomprasview.dart';
 import 'package:proformas/widgets/menudrawer.dart';
 import 'package:proformas/widgets/modelready.dart';
 import 'package:provider/provider.dart';
 
-class PaparazziView extends StatefulWidget {
-  const PaparazziView({super.key,required this.compania});
+class ComprasView extends StatefulWidget {
+  const ComprasView({super.key,required this.compania});
 
   final Compania compania;
 
   @override
-  State<PaparazziView> createState() => _ResultadoScannerViewState();
+  State<ComprasView> createState() => _ResultadoScannerViewState();
 }
 
-class _ResultadoScannerViewState extends State<PaparazziView> {
+class _ResultadoScannerViewState extends State<ComprasView> {
   GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => PaparazziViewModel(),
-      child: ModelReady<PaparazziViewModel>(
-        onModelReady: (PaparazziViewModel model) async{
+      create: (_) => ComprasViewModel(),
+      child: ModelReady<ComprasViewModel>(
+        onModelReady: (ComprasViewModel model) async{
 
         },
-        child: Consumer<PaparazziViewModel>(
+        child: Consumer<ComprasViewModel>(
           builder: ((context, model, child) {
             return Scaffold(
               key: scaffoldKey,
@@ -44,7 +44,7 @@ class _ResultadoScannerViewState extends State<PaparazziView> {
 
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => ConfigPaparazziView()
+                          builder: (_) => ConfigComprasView()
                         )
                       );
                     
@@ -98,9 +98,17 @@ class _ResultadoScannerViewState extends State<PaparazziView> {
                 Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: TextField(
-                    onSubmitted: (value){
+                    onSubmitted: (value) async{
                       model.setBloquearCampo(true);
                       model.codigoFocus.requestFocus();
+                      try {
+                        await model.getCompra();
+                      } catch (e) {
+                        if (context.mounted){
+                          Dlg.showError(context, e.toString());
+                        }
+                      }
+                      
                     },
                     readOnly: model.bloquearCampo,
                     focusNode: model.consecutivoFocus,
@@ -121,6 +129,40 @@ class _ResultadoScannerViewState extends State<PaparazziView> {
                     ),
                   ),
                 ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: model.detalleCompra.length,
+                    itemBuilder: (context, index){
+                      final detalle = model.detalleCompra[index];
+                      return Card(
+                        elevation: 0,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Row(
+                            children: [
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                  detalle.codArticulo,
+                                ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 3,
+                                child: Text(
+                                  detalle.descripcion,
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                            )
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                  )
+                ),
+                Divider(),
                 //fotos
                 Expanded(
                   child: model.fotos.isEmpty
@@ -186,7 +228,7 @@ class _ResultadoScannerViewState extends State<PaparazziView> {
     
   }
 
-  Future<void> checkCodeMethod(PaparazziViewModel model, BuildContext context) async {
+  Future<void> checkCodeMethod(ComprasViewModel model, BuildContext context) async {
     try {
       if (model.codigoController.text.isEmpty) return;
       final resp = await model.checkCode();
@@ -197,13 +239,11 @@ class _ResultadoScannerViewState extends State<PaparazziView> {
           }else if (resp['tomar-foto']==false){
             if (context.mounted){
               model.cleanAndRequest();
-              Dlg.showSnackbarDuration(context, '✅ Ok!!', 500);
             }
           }
         }
       }
     } catch (e) {
-    
       if (e is String) {
         final data = jsonDecode(e);
     
@@ -215,6 +255,7 @@ class _ResultadoScannerViewState extends State<PaparazziView> {
         }
       }
       if (context.mounted){
+        
         Dlg.showError(
           context,
           e.toString().replaceFirst('Exception: ', ''),

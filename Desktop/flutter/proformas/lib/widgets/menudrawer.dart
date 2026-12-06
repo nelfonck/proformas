@@ -9,6 +9,7 @@ import 'package:proformas/services/configservice.dart';
 import 'package:proformas/services/notificationservice.dart';
 import 'package:proformas/services/usuarioservice.dart';
 import 'package:proformas/views/articulopageview.dart';
+import 'package:proformas/views/comprasview.dart';
 import 'package:proformas/views/habladoresview.dart';
 import 'package:proformas/views/historyview.dart';
 import 'package:proformas/views/newarticulosbloqueview.dart';
@@ -158,6 +159,20 @@ class MenuDrawer extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (_) => RotacionView(compania: compania,),
+                ),
+                (route) => false,
+                );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.shopping_bag),
+            title: const Text('Compras'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ComprasView(compania: compania,),
                 ),
                 (route) => false,
                 );
