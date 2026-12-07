@@ -26,6 +26,33 @@ class HelperService {
     return DateTime.parse(formatedDate);
   }
 
+  static Future<String?> articuloNuevoDlg(BuildContext context) async{
+    final TextEditingController descripcionController = TextEditingController();
+    return showDialog(
+      context: context, 
+      builder: (BuildContext context){
+        return AlertDialog(
+          title: Text('Articulo nuevo'),
+          content: TextField(
+            controller: descripcionController,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              hint: Text('Ingrese alguna referencia al articulo')
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: (){
+                Navigator.of(context).pop(descripcionController.text);
+              }, 
+              child: Text('Guardar')
+            )
+          ],
+        );
+      }
+    );
+  }
+
   static Future<void> mostrarBase64(BuildContext context, String base64 ) async {
    final TextEditingController textEditingController = TextEditingController( text: base64 );
     return showDialog(

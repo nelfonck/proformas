@@ -1,8 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:proformas/models/compania.dart';
+import 'package:proformas/models/detallecompra.dart';
 import 'package:proformas/models/proveedor.dart';
+import 'package:proformas/services/helperservice.dart';
 import 'package:proformas/services/notificationservice.dart';
 import 'package:proformas/viewmodels/comprasviewmodel.dart';
 import 'package:proformas/views/buscarproveedorview.dart';
@@ -162,39 +162,6 @@ class _ResultadoScannerViewState extends State<ComprasView> {
                     }
                   )
                 ),
-                Divider(),
-                //fotos
-                Expanded(
-                  child: model.fotos.isEmpty
-                  ? const Center(
-                      child: Text('No hay fotos tomadas'),
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(8),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                      ),
-                      itemCount: model.fotos.length,
-                      itemBuilder: (context, index) {
-                        return Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.file(
-                                model.fotos[index],
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-          
-                          ],
-                        );
-                      },
-                    ),
-                ),
                 Padding(
                   padding: const EdgeInsets.all(12.0),
                   child: TextField(
@@ -235,7 +202,19 @@ class _ResultadoScannerViewState extends State<ComprasView> {
       if (resp!=null){
         if (resp['statusCode']==200){
           if (resp['tomar-foto']==true){
-            await model.subirImagen();
+            if (context.mounted){
+              String? descripcion = await HelperService.articuloNuevoDlg(context);
+              if (descripcion!=null && descripcion.isNotEmpty){
+                final lineaMap = await model.guardarLinea(model.codigoController.text, descripcion);
+                if (lineaMap.isNotEmpty){
+                  model.detalleCompra.insert(0,DetalleCompra.fromMap(lineaMap));
+                  model.safeNotifyListeners();
+                  if (context.mounted){
+                    model.cleanAndRequest();
+                  }
+                }
+              }
+            }
           }else if (resp['tomar-foto']==false){
             if (context.mounted){
               model.cleanAndRequest();
@@ -244,18 +223,7 @@ class _ResultadoScannerViewState extends State<ComprasView> {
         }
       }
     } catch (e) {
-      if (e is String) {
-        final data = jsonDecode(e);
-    
-        if (data['statusCode'] == 404) {
-          if (context.mounted) {
-            model.subirImagen();
-          }
-          return;
-        }
-      }
       if (context.mounted){
-        
         Dlg.showError(
           context,
           e.toString().replaceFirst('Exception: ', ''),

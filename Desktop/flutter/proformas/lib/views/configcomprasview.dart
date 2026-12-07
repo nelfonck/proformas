@@ -42,15 +42,6 @@ class ConfigComprasView extends StatelessWidget {
                   children: [
                     const SizedBox(height: 20,),
                     TextField(
-                      controller: model.routeController,
-                      decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
-                        labelText: 'Ruta de alojamiento de facturas xml',
-                        hint: Text('Ej: \\\\10.147.18.3\\PARAINGRESAR')
-                      ),
-                    ),
-                    const SizedBox(height: 20,),
-                    TextField(
                       controller: model.superController,
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
